@@ -1050,7 +1050,7 @@ int main(int argc, char **argv)
     qsort(files, nfiles, sizeof *files, by_path);
     size_t nv = 0;
     for (size_t i = 0; i < nfiles; i++) nv += files[i].is_video;
-    printf("found %zu video and %zu audio files\n", nv, nfiles - nv);
+    printf("found %u video and %u audio files\n", (unsigned)nv, (unsigned)(nfiles - nv));
     if (!nv || nv == nfiles) return 1;
     fflush(stdout);
 
@@ -1115,8 +1115,8 @@ int main(int argc, char **argv)
             order[at] = i;
         }
         char len[24];
-        printf("\n=== RECORDING: %s\n    length %s, %zu matching video%s\n", rec->path,
-               clock_str((double)rec->n / RATE, len, sizeof len), used, used == 1 ? "" : "s");
+        printf("\n=== RECORDING: %s\n    length %s, %u matching video%s\n", rec->path,
+               clock_str((double)rec->n / RATE, len, sizeof len), (unsigned)used, used == 1 ? "" : "s");
         if (stars) show_sky(rec, "\033[32m");
         for (size_t i = 0; i < nfiles; i++)
             for (int k = 1; files[i].is_video && files[i].ok && k < res[i].nseg; k++)
