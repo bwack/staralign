@@ -1,0 +1,13 @@
+# built programs
+/staralign
+/staralign.exe
+/staralign.res
+/staralign-setup.exe
+/tests/gen
+
+# generated test footage and output
+/tests/data/
+/synced/
+
+# link to private footage
+/video

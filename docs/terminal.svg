@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 845 252" width="845" height="252" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="15" role="img" aria-label="The interactive view of staralign: a list of files, a video track and an audio track, and a time ruler">
+<rect width="845" height="252" rx="10" fill="#14171c"/>
+<text x="22" y="34" fill="#d6dbe1" textLength="153" lengthAdjust="spacingAndGlyphs" xml:space="preserve" font-weight="bold"> staralign  split</text>
+<text x="175" y="34" fill="#d6dbe1" textLength="72" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  30 fps</text>
+<text x="22" y="76" fill="#d6dbe1" textLength="63" lengthAdjust="spacingAndGlyphs" xml:space="preserve">   [x] </text>
+<text x="85" y="76" fill="#3fd0e0" textLength="27" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  1</text>
+<text x="112" y="76" fill="#d6dbe1" textLength="486" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  REC001.wav                           5:00  recording</text>
+<text x="22" y="97" fill="#d6dbe1" textLength="63" lengthAdjust="spacingAndGlyphs" xml:space="preserve">   [x] </text>
+<text x="85" y="97" fill="#e8c547" textLength="27" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  2</text>
+<text x="112" y="97" fill="#d6dbe1" textLength="486" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  REC002.wav                           4:20  recording</text>
+<text x="22" y="118" fill="#d6dbe1" textLength="63" lengthAdjust="spacingAndGlyphs" xml:space="preserve" font-weight="bold"> &gt; [x] </text>
+<text x="85" y="118" fill="#d67be0" textLength="27" lengthAdjust="spacingAndGlyphs" xml:space="preserve" font-weight="bold">  3</text>
+<text x="112" y="118" fill="#d6dbe1" textLength="495" lengthAdjust="spacingAndGlyphs" xml:space="preserve" font-weight="bold">  d.mp4                                4:00  match 100%</text>
+<text x="22" y="160" fill="#d6dbe1" textLength="45" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> V1  </text>
+<rect x="67" y="145" width="639" height="20" fill="#d67be0"/>
+<text x="67" y="160" fill="#14171c" textLength="639" lengthAdjust="spacingAndGlyphs" xml:space="preserve" font-weight="bold">[----------------------------------3----------------------------------]</text>
+<text x="22" y="181" fill="#d6dbe1" textLength="45" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> A1  </text>
+<text x="67" y="181" fill="#3fd0e0" textLength="261" lengthAdjust="spacingAndGlyphs" xml:space="preserve">[-------------1-------------]</text>
+<rect x="328" y="166" width="108" height="20" fill="#d67be0"/>
+<text x="328" y="181" fill="#14171c" textLength="108" lengthAdjust="spacingAndGlyphs" xml:space="preserve" font-weight="bold">[----3-----]</text>
+<text x="436" y="181" fill="#e8c547" textLength="270" lengthAdjust="spacingAndGlyphs" xml:space="preserve">[-------------2--------------]</text>
+<text x="22" y="202" fill="#7d8590" textLength="630" lengthAdjust="spacingAndGlyphs" xml:space="preserve">     |0:00       |0:40       |1:21       |2:01       |2:42       |3:22</text>
+<text x="22" y="223" fill="#d6dbe1" textLength="801" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> up/down select  space tick  +/- zoom  left/right scroll  c camera sound  w write  q quit</text>
+</svg>
