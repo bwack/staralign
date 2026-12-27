@@ -3,6 +3,8 @@
 /staralign.exe
 /staralign.res
 /staralign-setup.exe
+/THIRD-PARTY.txt
+/dist/
 /tests/gen
 
 # generated test footage and output

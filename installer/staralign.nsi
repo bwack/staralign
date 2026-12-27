@@ -32,8 +32,11 @@ Section "Install"
   SetOutPath "$INSTDIR"
   File "..\staralign.exe"
   File "path.ps1"
+  File "..\LICENSE"
+  File "..\THIRD-PARTY.txt"
   WriteUninstaller "$INSTDIR\uninstall.exe"
   WriteRegStr HKCU "${UNKEY}" "DisplayName" "staralign"
+  WriteRegStr HKCU "${UNKEY}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${UNKEY}" "UninstallString" '"$INSTDIR\uninstall.exe"'
   WriteRegStr HKCU "${UNKEY}" "InstallLocation" "$INSTDIR"
   WriteRegDWORD HKCU "${UNKEY}" "NoModify" 1
@@ -52,6 +55,8 @@ Section "Uninstall"
   !insertmacro UpdatePath remove
   Delete "$INSTDIR\staralign.exe"
   Delete "$INSTDIR\path.ps1"
+  Delete "$INSTDIR\LICENSE"
+  Delete "$INSTDIR\THIRD-PARTY.txt"
   Delete "$INSTDIR\uninstall.exe"
   RMDir "$INSTDIR"          ; only if nothing else is left in it
   DeleteRegKey HKCU "${UNKEY}"

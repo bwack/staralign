@@ -3,6 +3,8 @@
  * (landmark / "constellation" fingerprinting) and replace the camera sound.
  */
 #define _GNU_SOURCE
+#define VERSION "0.1.0"
+
 #include <dirent.h>
 #include <fcntl.h>
 #include <getopt.h>
@@ -999,7 +1001,8 @@ static void usage(void)
          "  -w, --write              create new videos with the recorder sound\n"
          "  -o, --output DIR         where to put them (default: ./synced)\n"
          "  -c, --min-confidence N   percent of windows that must agree (default 40)\n"
-         "      --mkv                MKV with FLAC audio (default: MOV with PCM)");
+         "      --mkv                MKV with FLAC audio (default: MOV with PCM)\n"
+         "  -V, --version            show the version");
 }
 
 int main(int argc, char **argv)
@@ -1009,14 +1012,15 @@ int main(int argc, char **argv)
         {"min-confidence", required_argument, 0, 'c'}, {"mkv", no_argument, 0, 'm'},
         {"help", no_argument, 0, 'h'}, {"stars", no_argument, 0, 's'},
         {"recursive", no_argument, 0, 'R'}, {"timeline", required_argument, 0, 't'},
-        {"fps", required_argument, 0, 'f'},
+        {"fps", required_argument, 0, 'f'}, {"version", no_argument, 0, 'V'},
         {"keep-camera-sound", no_argument, 0, 'k'}, {0, 0, 0, 0}
     };
     int do_write = 0, stars = 0, recursive = 0, c;
     const char *outdir = "synced", *ext = "mov", *timeline_path = NULL;
     double fps = 30;
-    while ((c = getopt_long(argc, argv, "wsRt:o:c:h", opts, NULL)) != -1) {
-        if (c == 'w') do_write = 1;
+    while ((c = getopt_long(argc, argv, "wsRt:o:c:hV", opts, NULL)) != -1) {
+        if (c == 'V') { puts("staralign " VERSION); return 0; }
+        else if (c == 'w') do_write = 1;
         else if (c == 's') stars = 1;
         else if (c == 'R') recursive = 1;
         else if (c == 'o') outdir = optarg;

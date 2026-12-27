@@ -1,0 +1,50 @@
+# Push a tag such as v0.1.0 to build and publish a release.
+# "Run workflow" on the Actions page builds the files without publishing them.
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg gcc-mingw-w64-x86-64 nsis
+
+      - name: Check that the tag matches the version
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(sed -n 's/^#define VERSION "\(.*\)"/\1/p' staralign.c)
+          test "$GITHUB_REF_NAME" = "v$version" || {
+            echo "tag $GITHUB_REF_NAME but staralign.c says $version"; exit 1; }
+
+      - name: Test
+        shell: bash
+        run: |
+          make test 2>&1 | tee test.log
+          test "$(grep -c ': MATCH' test.log)" -eq 4
+          test "$(grep -c ': NO MATCH' test.log)" -eq 1
+
+      - name: Build
+        run: make release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: staralign
+          path: dist/
+
+      - name: Publish
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --generate-notes

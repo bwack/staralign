@@ -42,6 +42,21 @@ To build on Linux (or WSL) you need `gcc` and `make`. On Ubuntu:
 sudo apt install gcc make ffmpeg
 ```
 
+## Download
+
+Ready-made files are on the
+[releases page](https://github.com/bwack/staralign/releases). ffmpeg is still
+needed, see above.
+
+- **Windows:** run `staralign-<version>-windows-setup.exe`. It is not signed, so
+  Windows SmartScreen may warn you; choose **More info**, then **Run anyway**.
+- **Linux (x86-64):**
+
+  ```sh
+  tar xzf staralign-<version>-linux-x86_64.tar.gz
+  install -D staralign-<version>-linux-x86_64/staralign ~/.local/bin/staralign
+  ```
+
 ## Build
 
 ```sh
