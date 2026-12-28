@@ -105,6 +105,9 @@ static void write_track(FILE *f, const Item *item, int n, int track, const char 
     fputs("]}", f);
 }
 
+/* video track the user chose per file, 1 = V1; 0 or no array = automatic */
+static int *chosen_track, *chosen_when;
+
 /* first track where [start, start + len) is free */
 static int free_track(const Item *item, int n, long start, long len)
 {
@@ -149,13 +152,15 @@ typedef struct { Item *video, *audio; int nv, na, nvideo, naudio, nrec; } Arrang
 
 static Arranged arrange(Item *item, int n)
 {
-    /* video tracks: longest first, so the main camera ends up on V1 */
     Item *video = xmalloc((size_t)n * sizeof *video);
     Item *audio = xmalloc(((size_t)n * (size_t)n + 2 * (size_t)n + 1) * sizeof *audio);
     char *done = calloc((size_t)n + 1, 1);
     if (!done) exit(1);
     int nv = 0, na = 0, nvideo = 0, naudio = 0;
     qsort(item, (size_t)n, sizeof *item, by_start);
+
+    /* longest first: this is the order of preference, both for V1 and for
+       whose camera sound is heard */
     for (;;) {
         int best = -1;
         for (int i = 0; i < n; i++)
@@ -163,10 +168,31 @@ static Arranged arrange(Item *item, int n)
                 best = i;
         if (best < 0) break;
         done[best] = 1;
-        Item it = item[best];
-        it.track = free_track(video, nv, it.start, it.len);
-        if (it.track >= nvideo) nvideo = it.track + 1;
-        video[nv++] = it;
+        video[nv] = item[best];
+        video[nv++].track = -1;                              /* not placed */
+    }
+
+    /* clips the user put on a track go first, the latest choice before older
+       ones; a clip that finds its track taken goes to the lowest free one */
+    for (;;) {
+        int best = -1;
+        for (int i = 0; i < nv; i++)
+            if (video[i].track < 0 && chosen_track && chosen_track[video[i].file] &&
+                (best < 0 || chosen_when[video[i].file] > chosen_when[video[best].file]))
+                best = i;
+        if (best < 0) break;
+        int want = chosen_track[video[best].file] - 1;
+        for (int i = 0; i < nv; i++)
+            if (video[i].track == want && video[i].start < video[best].start + video[best].len &&
+                video[best].start < video[i].start + video[i].len)
+                want = -1;
+        video[best].track = want >= 0 ? want
+                          : free_track(video, nv, video[best].start, video[best].len);
+    }
+    for (int i = 0; i < nv; i++) {
+        if (video[i].track < 0)
+            video[i].track = free_track(video, nv, video[i].start, video[i].len);
+        if (video[i].track >= nvideo) nvideo = video[i].track + 1;
     }
 
     /* the recorders */

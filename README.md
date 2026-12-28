@@ -112,11 +112,19 @@ files.
 |--------------|------------------------------------------|
 | Up / Down    | select a file                            |
 | Space        | tick or untick it                        |
+| `u` / `d`    | move a video up or down a track          |
+| `a`          | put it back on its automatic track       |
 | `+` / `-`    | zoom                                     |
 | Left / Right | scroll                                   |
 | `c`          | keep or cut the camera sound             |
 | `w`          | write the `.otio` timeline               |
 | `q`          | quit                                     |
+
+The longest videos go on V1, and overlapping ones go above. In Kdenlive the
+upper track covers the lower, so use `u` and `d` to choose what is on top, for
+example to put a screen recording on V1 under a shot of the speaker. A moved
+clip stays put and automatic clips make room. If two overlapping clips are moved
+to the same track, the latest move wins. The choice is not saved after you quit.
 
 All files start ticked. If the folder holds a finished render of the same shoot,
 untick it or move it to a subfolder, or it will show up as an extra clip.

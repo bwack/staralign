@@ -174,6 +174,10 @@ static void status_of(const View *v, const Video *res, size_t f, char *buf, size
         const Match *m = &res[f].seg[0].m;
         snprintf(buf, n, "match %d%%", 100 * m->agree / m->active);
     } else snprintf(buf, n, v->by_clock[f] ? "by file name" : "not matched");
+    if (!v->off[f] && chosen_track[f]) {
+        size_t used_len = strlen(buf);
+        snprintf(buf + used_len, n - used_len, ", set to V%d", chosen_track[f]);
+    }
 }
 
 static void draw(View *v, const Video *res, const double *len, const Arranged *t,
@@ -192,7 +196,7 @@ static void draw(View *v, const Video *res, const double *len, const Arranged *t
         if (t->audio[i].start + t->audio[i].len > total) total = t->audio[i].start + t->audio[i].len;
 
     int tracks = t->nvideo + t->naudio;
-    int list = lines - tracks - 7;
+    int list = lines - tracks - 8;
     if (list < 3) list = 3;
     if (list > v->rows) list = v->rows;
     if (v->cursor < v->top) v->top = v->cursor;
@@ -245,8 +249,9 @@ static void draw(View *v, const Video *res, const double *len, const Arranged *t
     }
     printf("     \033[90m%.*s\033[0m\033[K\n", w, ruler);
     if (message[0]) printf(" \033[1m%.*s\033[0m\033[K\n", cols - 2, message);
-    else printf(" %.*s\033[K\n", cols - 2,
-                "up/down select  space tick  +/- zoom  left/right scroll  c camera sound  w write  q quit");
+    else printf(" %.*s\033[K\n %.*s\033[K\n",
+                cols - 2, "up/down select  space tick  u/d video track up/down  a automatic track",
+                cols - 2, "+/- zoom  left/right scroll  c camera sound  w write  q quit");
     printf("\033[J");
     fflush(stdout);
 }
@@ -281,7 +286,10 @@ static int run_view(Video *res, const char *dir, double fps)
     v.off = calloc(nfiles, 1);
     v.num = xmalloc(nfiles * sizeof *v.num);
     v.row = xmalloc(nfiles * sizeof *v.row);
-    if (!v.off) exit(1);
+    chosen_track = calloc(nfiles, sizeof *chosen_track);
+    chosen_when = calloc(nfiles, sizeof *chosen_when);
+    int choices = 0;
+    if (!v.off || !chosen_track || !chosen_when) exit(1);
     for (size_t i = 0; i < nfiles; i++) {
         v.num[i] = (int)i + 1;
         v.row[v.rows++] = (int)i;
@@ -307,6 +315,18 @@ static int run_view(Video *res, const char *dir, double fps)
         screen_size(&w, &h);
         if (key == K_UP && v.cursor > 0) v.cursor--;
         else if (key == K_DOWN && v.cursor < v.rows - 1) v.cursor++;
+        else if ((key == 'u' || key == 'd') && files[f].is_video) {
+            for (int i = 0; i < t.nv; i++) {
+                if (t.video[i].file != f) continue;       /* not on screen */
+                int to = t.video[i].track + (key == 'u' ? 2 : 0);      /* 1 = V1 */
+                if (to >= 1 && to <= t.nv) {
+                    chosen_track[f] = to;
+                    chosen_when[f] = ++choices;
+                }
+                break;
+            }
+        }
+        else if (key == 'a') chosen_track[f] = 0;
         else if (key == ' ') {
             v.off[f] = !v.off[f];
             if (!files[f].is_video) choose_all(res, v.off);   /* use others  */
@@ -329,5 +349,7 @@ static int run_view(Video *res, const char *dir, double fps)
     }
     full_screen(0);
     free(v.off); free(v.num); free(v.row); free(len);
+    free(chosen_track); free(chosen_when);
+    chosen_track = chosen_when = NULL;
     return 0;
 }

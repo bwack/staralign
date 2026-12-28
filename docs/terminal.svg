@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 845 252" width="845" height="252" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="15" role="img" aria-label="The interactive view of staralign: a list of files, a video track and an audio track, and a time ruler">
-<rect width="845" height="252" rx="10" fill="#14171c"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 845 273" width="845" height="273" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="15" role="img" aria-label="The interactive view of staralign: a list of files, a video track and an audio track, and a time ruler">
+<rect width="845" height="273" rx="10" fill="#14171c"/>
 <text x="22" y="34" fill="#d6dbe1" textLength="153" lengthAdjust="spacingAndGlyphs" xml:space="preserve" font-weight="bold"> staralign  split</text>
 <text x="175" y="34" fill="#d6dbe1" textLength="72" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  30 fps</text>
 <text x="22" y="76" fill="#d6dbe1" textLength="63" lengthAdjust="spacingAndGlyphs" xml:space="preserve">   [x] </text>
@@ -20,5 +20,6 @@
 <text x="328" y="181" fill="#14171c" textLength="108" lengthAdjust="spacingAndGlyphs" xml:space="preserve" font-weight="bold">[----3-----]</text>
 <text x="436" y="181" fill="#e8c547" textLength="270" lengthAdjust="spacingAndGlyphs" xml:space="preserve">[-------------2--------------]</text>
 <text x="22" y="202" fill="#7d8590" textLength="630" lengthAdjust="spacingAndGlyphs" xml:space="preserve">     |0:00       |0:40       |1:21       |2:01       |2:42       |3:22</text>
-<text x="22" y="223" fill="#d6dbe1" textLength="801" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> up/down select  space tick  +/- zoom  left/right scroll  c camera sound  w write  q quit</text>
+<text x="22" y="223" fill="#d6dbe1" textLength="639" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> up/down select  space tick  u/d video track up/down  a automatic track</text>
+<text x="22" y="244" fill="#d6dbe1" textLength="549" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> +/- zoom  left/right scroll  c camera sound  w write  q quit</text>
 </svg>
