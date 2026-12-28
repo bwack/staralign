@@ -129,6 +129,13 @@ to the same track, the latest move wins. The choice is not saved after you quit.
 Start with `staralign -R` to include subfolders. Their files are listed with the
 folder name, such as `dir1/a.mp4`.
 
+The list keeps files that match each other together, marked with a bracket, and
+follows their order on the timeline.
+
+With no audio files in the folder, the videos are lined up with each other by
+their sound instead, for example two cameras filming the same thing. This works
+in the interactive view and with `-t`.
+
 All files start ticked. If the folder holds a finished render of the same shoot,
 untick it or move it to a subfolder, or it will show up as an extra clip.
 

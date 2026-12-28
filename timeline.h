@@ -479,6 +479,20 @@ static void spread(const Video *res, const char *off, int *group, double *pos,
                     again = 1;
                 }
             }
+            for (int k = 0; k < s->npeer; k++) {          /* video to video  */
+                int a = s->peer[k].audio;
+                if (off && off[a]) continue;
+                if (group[i] < 0 && group[a] == g) {
+                    group[i] = g;
+                    pos[i] = pos[a] + s->peer[k].offset;
+                    again = 1;
+                }
+                if (group[i] == g && group[a] < 0) {
+                    group[a] = g;
+                    pos[a] = pos[i] - s->peer[k].offset;
+                    again = 1;
+                }
+            }
         }
     }
 }
@@ -505,7 +519,9 @@ static Plan make_plan(const Video *res, const double *len, double fps,
             for (size_t i = 0; i < nfiles; i++)
                 for (int k = 0; links(i, off, timed) && k < res[i].nseg; k++)
                     used |= res[i].seg[k].m.audio == (int)r;
-            if (!used || group[r] >= 0) continue;
+            /* without recordings every video starts a take of its own */
+            if (!used && !(video_refs && links(r, off, timed))) continue;
+            if (group[r] >= 0) continue;
             group[r] = ngroups;
             pos[r] = 0;
             spread(res, off, group, pos, ngroups++, timed);

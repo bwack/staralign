@@ -94,11 +94,14 @@ static void interrupted(int sig)
     _exit(130);
 }
 
+typedef struct Place { int set; long first, at; } Place;
+
 typedef struct {
     char *off, *by_clock;
     int *num, *group;                /* per file: its number, its group     */
     int *row, rows;                  /* the listed files                    */
     int cursor, top, zoom, scroll, timeline;
+    struct Place *set;               /* which files belong together         */
 } View;
 
 static const int colours[] = {36, 33, 35, 32, 34, 31};
@@ -173,6 +176,14 @@ static void status_of(const View *v, const Video *res, size_t f, char *buf, size
     else if (res[f].nseg) {
         const Match *m = &res[f].seg[0].m;
         snprintf(buf, n, "match %d%%", 100 * m->agree / m->active);
+    } else if (video_refs) {
+        const Match *best = NULL;              /* a ticked video it matches  */
+        for (int k = 0; k < res[f].npeer; k++)
+            if (!v->off[res[f].peer[k].audio] && (!best || res[f].peer[k].votes > best->votes))
+                best = &res[f].peer[k];
+        if (best) snprintf(buf, n, "match %d%% with %d", 100 * best->agree / best->active,
+                           v->num[best->audio]);
+        else snprintf(buf, n, "no match");
     } else snprintf(buf, n, v->by_clock[f] ? "by file name" : "not matched");
     if (!v->off[f] && chosen_track[f]) {
         size_t used_len = strlen(buf);
@@ -196,6 +207,70 @@ static int by_folder(const void *a, const void *b)
     int c = strncmp(x, y, dx < dy ? dx : dy);
     if (!c && dx != dy) c = dx < dy ? -1 : 1;
     return c ? c : strcmp(x + dx, y + dy);
+}
+
+/* List order: files that match each other are kept together, and both the
+   groups and the files in them follow the timeline. */
+static const Place *places;                  /* per file, used while sorting */
+
+static int by_place(const void *a, const void *b)
+{
+    const Place *x = &places[*(const int *)a], *y = &places[*(const int *)b];
+    if (x->first != y->first) return x->first < y->first ? -1 : 1;
+    if (x->set != y->set) return x->set - y->set;
+    if (x->at != y->at) return x->at < y->at ? -1 : 1;
+    return by_folder(a, b);
+}
+
+static int root_of(const Place *p, int f)
+{
+    while (p[f].set != f) f = p[f].set;
+    return f;
+}
+
+/* sorts v->row and returns which group each file belongs to */
+static Place *group_rows(View *v, const Video *res, const Plan *plan)
+{
+    Place *p = xmalloc(nfiles * sizeof *p);
+    for (size_t f = 0; f < nfiles; f++) p[f] = (Place){ (int)f, LONG_MAX, LONG_MAX };
+
+    for (size_t i = 0; i < nfiles; i++) {
+        if (!files[i].is_video || !files[i].ok) continue;
+        for (int k = 0; k < res[i].ncand; k++)
+            if (level_of(&res[i].cand[k], min_conf) == MATCH)
+                p[root_of(p, res[i].cand[k].audio)].set = root_of(p, (int)i);
+        for (int k = 0; k < res[i].npeer; k++)
+            p[root_of(p, res[i].peer[k].audio)].set = root_of(p, (int)i);
+    }
+    for (size_t f = 0; f < nfiles; f++) p[f].set = root_of(p, (int)f);
+
+    long end = 0;                        /* later timelines come after */
+    for (int g = 0; g < plan->ngroups; g++) {
+        long last = end;
+        for (int i = 0; i < plan->g[g].n; i++) {
+            const Item *it = &plan->g[g].item[i];
+            if (end + it->start < p[it->file].at) p[it->file].at = end + it->start;
+            if (end + it->start + it->len > last) last = end + it->start + it->len;
+        }
+        end = last;
+    }
+    for (size_t f = 0; f < nfiles; f++)
+        if (p[f].at < p[p[f].set].first) p[p[f].set].first = p[f].at;
+    for (size_t f = 0; f < nfiles; f++) p[f].first = p[p[f].set].first;
+
+    places = p;
+    qsort(v->row, (size_t)v->rows, sizeof *v->row, by_place);
+    for (int r = 0; r < v->rows; r++) v->num[v->row[r]] = r + 1;
+    return p;
+}
+
+/* the bracket in front of the files of one group */
+static const char *bracket(const View *v, int r)
+{
+    int set = v->set[v->row[r]].set;
+    int above = r > 0 && v->set[v->row[r - 1]].set == set;
+    int below = r + 1 < v->rows && v->set[v->row[r + 1]].set == set;
+    return above ? below ? "\u2502" : "\u2514" : below ? "\u250c" : " ";
 }
 
 static void draw(View *v, const Video *res, const double *len, const Arranged *t,
@@ -251,8 +326,8 @@ static void draw(View *v, const Video *res, const double *len, const Arranged *t
             while ((*name & 0xc0) == 0x80) name++;       /* whole UTF-8 chars */
             dots = "...";
         }
-        printf("%s %c [%c] \033[%dm%3d\033[39m  %.*s%s%-*s %6s  %s\033[0m\033[K\n",
-               r == v->cursor ? "\033[1m" : "", r == v->cursor ? '>' : ' ',
+        printf("%s%s%c [%c] \033[%dm%3d\033[39m  %.*s%s%-*s %6s  %s\033[0m\033[K\n",
+               r == v->cursor ? "\033[1m" : "", bracket(v, r), r == v->cursor ? '>' : ' ',
                v->off[f] ? ' ' : 'x', colours[(v->num[f] - 1) % 6], v->num[f],
                keep, shown_name(f), dots, room - keep - (int)strlen(dots), name, dur, status);
     }
@@ -323,8 +398,9 @@ static int run_view(Video *res, const char *dir, double fps)
     int choices = 0;
     if (!v.off || !chosen_track || !chosen_when) exit(1);
     for (size_t i = 0; i < nfiles; i++) v.row[v.rows++] = (int)i;
-    qsort(v.row, (size_t)v.rows, sizeof *v.row, by_folder);
-    for (int r = 0; r < v.rows; r++) v.num[v.row[r]] = r + 1;
+    Plan first = make_plan(res, len, fps, v.off);       /* everything ticked */
+    v.set = group_rows(&v, res, &first);
+    plan_free(&first);
 
     char *full = realpath(dir, NULL), suggest[4096], title[256];
     snprintf(title, sizeof title, "%s", base_name(full ? full : dir));
@@ -379,7 +455,7 @@ static int run_view(Video *res, const char *dir, double fps)
         if (key == 'q' || key == 3) break;
     }
     full_screen(0);
-    free(v.off); free(v.num); free(v.row); free(len);
+    free(v.off); free(v.num); free(v.row); free(v.set); free(len);
     free(chosen_track); free(chosen_when);
     chosen_track = chosen_when = NULL;
     return 0;

@@ -64,6 +64,7 @@ typedef struct {
     int nseg;
     Match guess;              /* best unconvincing match, if nseg == 0        */
     Match *cand; int ncand;   /* every recording this video was found in      */
+    Match *peer; int npeer;   /* no recordings: other videos with its sound   */
 } Video;
 
 static File *files;
@@ -373,13 +374,16 @@ static void fingerprint(File *f)
 static uint32_t *bucket;      /* bucket[h] .. bucket[h+1] index into post     */
 static Post *post;
 
+/* there are no recordings: the videos are looked up in each other */
+static int video_refs;
+
 static void build_index(void)
 {
     size_t total = 0, nb = (size_t)1 << HASH_BITS;
     bucket = calloc(nb + 1, sizeof *bucket);
     if (!bucket) exit(1);
     for (size_t i = 0; i < nfiles; i++) {
-        if (files[i].is_video || !files[i].ok) continue;
+        if ((files[i].is_video && !video_refs) || !files[i].ok) continue;
         for (size_t m = 0; m < files[i].nmarks; m++) bucket[files[i].marks[m].hash + 1]++;
         total += files[i].nmarks;
     }
@@ -388,7 +392,7 @@ static void build_index(void)
     uint32_t *fill = xmalloc(nb * sizeof *fill);
     memcpy(fill, bucket, nb * sizeof *fill);
     for (size_t i = 0; i < nfiles; i++) {
-        if (files[i].is_video || !files[i].ok) continue;
+        if ((files[i].is_video && !video_refs) || !files[i].ok) continue;
         for (size_t m = 0; m < files[i].nmarks; m++)
             post[fill[files[i].marks[m].hash]++] = (Post){ (uint32_t)i, files[i].marks[m].t };
     }
@@ -607,6 +611,17 @@ static void match_video(const File *v, Video *out)
         if (files[a].is_video || !files[a].ok) continue;
         Match m = match_pair(v, (int)a);
         if (level_of(&m, min_conf) != NO_MATCH) out->cand[out->ncand++] = m;
+    }
+}
+
+/* look for one video in every other video */
+static void match_peers(size_t v, Video *out)
+{
+    out->peer = xmalloc(nfiles * sizeof *out->peer);
+    for (size_t a = 0; a < nfiles; a++) {
+        if (a == v || !files[a].ok) continue;
+        Match m = match_pair(&files[v], (int)a);
+        if (level_of(&m, min_conf) == MATCH) out->peer[out->npeer++] = m;
     }
 }
 
@@ -1051,7 +1066,15 @@ int main(int argc, char **argv)
     size_t nv = 0;
     for (size_t i = 0; i < nfiles; i++) nv += files[i].is_video;
     printf("found %u video and %u audio files\n", (unsigned)nv, (unsigned)(nfiles - nv));
-    if (!nv || nv == nfiles) return 1;
+    video_refs = nv == nfiles;          /* no recordings at all */
+    if (!nv) return 1;
+    if (video_refs) {
+        if (!interactive && !timeline_path) {
+            puts("no recordings; to line the videos up with each other, run it "
+                 "without a folder or use -t");
+            return 1;
+        }
+    }
     fflush(stdout);
 
     double t0 = omp_get_wtime(), t_decode = 0, t_print = 0;
@@ -1075,12 +1098,16 @@ int main(int argc, char **argv)
     build_index();
 
     Video *res = xmalloc(nfiles * sizeof *res);
+    memset(res, 0, nfiles * sizeof *res);
 #pragma omp parallel
 #pragma omp single
     for (size_t i = 0; i < nfiles; i++)
         if (files[i].is_video && files[i].ok)
 #pragma omp task firstprivate(i)
-            match_video(&files[i], &res[i]);
+        {
+            if (video_refs) match_peers(i, &res[i]);
+            else match_video(&files[i], &res[i]);
+        }
     choose_all(res, NULL);
     double t2 = omp_get_wtime(), t_write = 0, sec_audio = 0, sec_video = 0;
     for (size_t i = 0; i < nfiles; i++) {
@@ -1139,7 +1166,7 @@ int main(int argc, char **argv)
     free(order);
 
     int header = 0;
-    for (size_t i = 0; i < nfiles; i++) {
+    for (size_t i = 0; !video_refs && i < nfiles; i++) {
         if (!files[i].is_video || !files[i].ok || home_of(&res[i]) >= 0) continue;
         if (!header++) printf("\n=== no recording found\n");
         print_video(&files[i], &res[i], NO_MATCH, stars);
