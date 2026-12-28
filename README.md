@@ -126,6 +126,9 @@ example to put a screen recording on V1 under a shot of the speaker. A moved
 clip stays put and automatic clips make room. If two overlapping clips are moved
 to the same track, the latest move wins. The choice is not saved after you quit.
 
+Start with `staralign -R` to include subfolders. Their files are listed with the
+folder name, such as `dir1/a.mp4`.
+
 All files start ticked. If the folder holds a finished render of the same shoot,
 untick it or move it to a subfolder, or it will show up as an extra clip.
 

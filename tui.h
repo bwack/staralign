@@ -180,6 +180,24 @@ static void status_of(const View *v, const Video *res, size_t f, char *buf, size
     }
 }
 
+/* path below the folder we were started in, e.g. "dir1/a.mp4" */
+static const char *shown_name(size_t f)
+{
+    const char *p = files[f].path;
+    return p[0] == '.' && p[1] == '/' ? p + 2 : p;
+}
+
+/* list order: the files of a folder together, the top folder first */
+static int by_folder(const void *a, const void *b)
+{
+    const char *x = shown_name((size_t)*(const int *)a);
+    const char *y = shown_name((size_t)*(const int *)b);
+    size_t dx = (size_t)(base_name(x) - x), dy = (size_t)(base_name(y) - y);
+    int c = strncmp(x, y, dx < dy ? dx : dy);
+    if (!c && dx != dy) c = dx < dy ? -1 : 1;
+    return c ? c : strcmp(x + dx, y + dy);
+}
+
 static void draw(View *v, const Video *res, const double *len, const Arranged *t,
                  int ngroups, double fps, const char *title, const char *message)
 {
@@ -217,12 +235,26 @@ static void draw(View *v, const Video *res, const double *len, const Arranged *t
         char dur[24], status[32];
         time_label(len[f], dur, sizeof dur);
         status_of(v, res, f, status, sizeof status);
-        int room = cols - 40;
+        int room = 34;                        /* wider for long folder paths */
+        for (int k = 0; k < v->rows; k++) {
+            int n = (int)strlen(shown_name((size_t)v->row[k]));
+            if (n > room) room = n;
+        }
+        if (room > cols - 42) room = cols - 42;
         if (room < 12) room = 12;
-        printf("%s %c [%c] \033[%dm%3d\033[39m  %-*.*s %6s  %s\033[0m\033[K\n",
+        /* too long: cut after the folder, keeping it and the end of the name */
+        const char *name = shown_name(f), *dots = "";
+        int folder = (int)(base_name(name) - name), keep = 0;
+        if ((int)strlen(name) > room) {
+            if (folder < room - 12) keep = folder;    /* else no space for it */
+            name += strlen(name) - (size_t)(room - 3 - keep);
+            while ((*name & 0xc0) == 0x80) name++;       /* whole UTF-8 chars */
+            dots = "...";
+        }
+        printf("%s %c [%c] \033[%dm%3d\033[39m  %.*s%s%-*s %6s  %s\033[0m\033[K\n",
                r == v->cursor ? "\033[1m" : "", r == v->cursor ? '>' : ' ',
                v->off[f] ? ' ' : 'x', colours[(v->num[f] - 1) % 6], v->num[f],
-               room < 34 ? room : 34, room < 34 ? room : 34, base_name(files[f].path), dur, status);
+               keep, shown_name(f), dots, room - keep - (int)strlen(dots), name, dur, status);
     }
     printf("\033[K\n");
 
@@ -290,10 +322,9 @@ static int run_view(Video *res, const char *dir, double fps)
     chosen_when = calloc(nfiles, sizeof *chosen_when);
     int choices = 0;
     if (!v.off || !chosen_track || !chosen_when) exit(1);
-    for (size_t i = 0; i < nfiles; i++) {
-        v.num[i] = (int)i + 1;
-        v.row[v.rows++] = (int)i;
-    }
+    for (size_t i = 0; i < nfiles; i++) v.row[v.rows++] = (int)i;
+    qsort(v.row, (size_t)v.rows, sizeof *v.row, by_folder);
+    for (int r = 0; r < v.rows; r++) v.num[v.row[r]] = r + 1;
 
     char *full = realpath(dir, NULL), suggest[4096], title[256];
     snprintf(title, sizeof title, "%s", base_name(full ? full : dir));
