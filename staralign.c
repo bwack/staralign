@@ -3,7 +3,7 @@
  * (landmark / "constellation" fingerprinting) and replace the camera sound.
  */
 #define _GNU_SOURCE
-#define VERSION "0.1.0"
+#define VERSION "0.2.0"
 
 #include <dirent.h>
 #include <fcntl.h>
